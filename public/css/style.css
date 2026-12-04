@@ -24,8 +24,10 @@ h3{font-size:1.1rem;font-weight:700}
 .topbar h2{font-size:1.05rem;font-weight:600;text-align:center}
 .icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:inherit}
 .icon-btn.dark{color:var(--ink);font-size:1.4rem}
-.badge-ifal{border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:12px 10px;font-size:.72rem;font-weight:800;letter-spacing:.08em;color:#fff;background:rgba(255,255,255,.06)}
-.badge-ifal.big{padding:16px 11px}
+.badge-ifal{display:grid;place-items:center;background:#fff;border-radius:12px;padding:4px 6px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.badge-ifal img{display:block;height:44px;width:auto}
+.badge-ifal.big{border-radius:14px;padding:6px 8px}
+.badge-ifal.big img{height:56px}
 
 /* páginas */
 .page{padding:28px 20px 120px;max-width:720px;margin:0 auto}
