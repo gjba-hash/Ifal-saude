@@ -171,4 +171,7 @@ label.icon-btn,label.close,label.tab,.drawer-user a{cursor:pointer}
 a.btn-outline{color:var(--ink)}
 .aviso-head .arr{color:var(--muted);padding:6px}
 .p-cron>.eyebrow{margin-bottom:10px}
-.star-btn{cursor:default}
+.star-btn{cursor:pointer}
+.star-btn:hover{border-color:#f5c518}
+.fav-form{margin:0}
+.fav-empty .muted{margin-top:4px}
