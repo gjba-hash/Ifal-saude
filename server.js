@@ -8,11 +8,13 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const VIEWS = path.join(__dirname, 'views');
 // Procura os arquivos em views/ (HTML e logo) e em public/ (css). Funciona com qualquer das duas estruturas.
-const PASTAS = [VIEWS, PUBLIC];
+const PASTAS = [VIEWS, PUBLIC, __dirname];
 function achar(rel) {
   for (const base of PASTAS) {
     const f = path.normalize(path.join(base, rel));
-    if (f.startsWith(base) && fs.existsSync(f) && fs.statSync(f).isFile()) return f;
+    // só serve arquivos de views/ ou public/ (nunca server.js, package.json etc.)
+    if (!f.startsWith(base) || !(f.startsWith(VIEWS + path.sep) || f.startsWith(PUBLIC + path.sep))) continue;
+    if (fs.existsSync(f) && fs.statSync(f).isFile()) return f;
   }
   return null;
 }
@@ -41,6 +43,7 @@ function getFavorito(req) {
 
 function personalizar(html, u, fav, pagina) {
   // home: mantém só o card do setor favorito (ou o aviso "nenhum favorito")
+  html = html.replace(/<template data-fav="(\w+)">([\s\S]*?)<\/template>/g, (_, k, bloco) => (k === fav ? bloco : ''));
   html = html.replace(/<!--FAV:(\w+)-->([\s\S]*?)<!--\/FAV-->/g, (_, k, bloco) => (k === fav ? bloco : ''));
   // página do setor: estrela preenchida se ele for o favorito
   if (pagina === 'setor-' + fav) html = html.replace('<svg class="star"', '<svg class="star on"');
@@ -50,13 +53,13 @@ function personalizar(html, u, fav, pagina) {
     .replace('<strong>Usuário</strong><small>Sem conta</small>', `<strong>${esc(u.nome)}</strong><small>${esc(u.email)}</small>`);
 }
 
-function enviarArquivo(req, res, arquivo) {
+function enviarArquivo(req, res, arquivo, extra = {}) {
   if (!arquivo) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Página não encontrada'); }
   fs.readFile(arquivo, (err, dados) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Página não encontrada'); }
     const ext = path.extname(arquivo).toLowerCase();
     if (ext === '.html') dados = personalizar(dados.toString('utf8'), getUsuario(req), getFavorito(req), path.basename(arquivo, '.html'));
-    res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream', ...extra });
     res.end(dados);
   });
 }
@@ -97,9 +100,20 @@ http.createServer((req, res) => {
     return;
   }
 
+  // Login por GET (o formulário envia para home.html?email=...): guarda o e-mail e limpa a URL
+  if (req.method === 'GET' && (url === '/home.html' || url === '/') && req.url.includes('?')) {
+    const q = new URLSearchParams(req.url.split('?')[1]);
+    if (q.has('email')) {
+      const email = (q.get('email') || '').trim();
+      return redirecionar(res, '/', email.includes('@')
+        ? `usuario=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Lax`
+        : 'usuario=; Path=/; Max-Age=0');
+    }
+  }
+
   if (url === '/logout') return redirecionar(res, '/login', 'usuario=; Path=/; Max-Age=0');
   if (url === '/') return enviarArquivo(req, res, achar('home.html'));
-  if (url === '/login') return enviarArquivo(req, res, achar('login.html'));
+  if (url === '/login' || url === '/login.html') return enviarArquivo(req, res, achar('login.html'), { 'Set-Cookie': 'usuario=; Path=/; Max-Age=0' });
 
   // arquivos estáticos (aceita /cronogramas além de /cronogramas.html)
   const rel = path.extname(url) ? url : url + '.html';
