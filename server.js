@@ -41,6 +41,7 @@ app.post('/registro',async (req,res)=>{
             </script>
             `)  
     }
+
 })
 
 
