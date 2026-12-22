@@ -28,7 +28,7 @@
   <section class="card setor-head">
     <div class="setor-top"><span class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20.9c-2.5 1.5-4.6 1.1-6.3-.5C3 17.8 3 11 6 8.5c2-1.6 4-1.3 6 0 2-1.3 4-1.6 6 0 3 2.5 3 9.3.3 11.9-1.7 1.6-3.8 2-6.3.5zM12 8.5c0-3 1-5 3-6"/></svg></span>
       <div><h1>Nutrição</h1><p class="muted">Confira o cronograma e os horários de atendimento.</p></div>
-      <form class="fav-form" action="/favoritar" method="post"><input type="hidden" name="setor" value="nutricao"><button class="star-btn" type="submit" aria-label="Favoritar Nutrição"><svg class="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg></button></form></div>
+      <button class="star-btn" type="button" data-setor="nutricao" aria-label="Favoritar Nutrição"><svg class="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg></button></div>
     <hr>
     <p><strong>Local:</strong> <span class="muted">Bloco C · Sala 12</span></p>
     <p><strong>Responsável:</strong> <span class="muted">Nut. Carla Mendes</span></p>
@@ -61,5 +61,19 @@
   <a class="btn-back" href="cronogramas.html">← VOLTAR</a>
 </main>
 <a class="fab" href="avisos.html" aria-label="Avisos"><svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></a>
+<script>
+// Favorito salvo no navegador (funciona sem servidor)
+(function () {
+  var K = 'ifal-favorito';
+  function ler() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+  function gravar(v) { try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) {} }
+  var btn = document.querySelector('.star-btn[data-setor]');
+  var id = btn.getAttribute('data-setor');
+  function pintar() { btn.querySelector('.star').classList.toggle('on', ler() === id); }
+  btn.addEventListener('click', function () { gravar(ler() === id ? null : id); pintar(); });
+  window.addEventListener('pageshow', pintar);
+  pintar();
+})();
+</script>
 </body>
 </html>

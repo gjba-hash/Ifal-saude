@@ -23,30 +23,15 @@ const TIPOS = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
 };
 
-// Usuário vem do cookie "usuario" (e-mail digitado no login). Sem conta => "Usuário".
+// Usuário vem do cookie "usuario" (número da matrícula digitado no login). Sem matrícula => "Usuário".
 function getUsuario(req) {
-  const m = (req.headers.cookie || '').match(/(?:^|;\s*)usuario=([^;]*)/);
-  let email = '';
-  try { email = m ? decodeURIComponent(m[1]) : ''; } catch (e) {}
-  if (!email.includes('@')) return { nome: 'Usuário', email: 'Sem conta', inicial: 'U' };
-  return { nome: email.split('@')[0], email, inicial: email.slice(0, 2).toUpperCase() };
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)usuario=(\d{1,20})/);
+  if (!m) return { nome: 'Usuário', email: 'Sem conta', inicial: 'U' };
+  return { nome: m[1], email: 'Matrícula', inicial: m[1].slice(-2) };
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const SETORES = ['medico', 'nutricao', 'psicologia', 'odontologia'];
-
-// Favorito vem do cookie "favorito" (guardado por 1 ano)
-function getFavorito(req) {
-  const m = (req.headers.cookie || '').match(/(?:^|;\s*)favorito=([a-z]+)/);
-  return m && SETORES.includes(m[1]) ? m[1] : 'none';
-}
-
-function personalizar(html, u, fav, pagina) {
-  // home: mantém só o card do setor favorito (ou o aviso "nenhum favorito")
-  html = html.replace(/<template data-fav="(\w+)">([\s\S]*?)<\/template>/g, (_, k, bloco) => (k === fav ? bloco : ''));
-  html = html.replace(/<!--FAV:(\w+)-->([\s\S]*?)<!--\/FAV-->/g, (_, k, bloco) => (k === fav ? bloco : ''));
-  // página do setor: estrela preenchida se ele for o favorito
-  if (pagina === 'setor-' + fav) html = html.replace('<svg class="star"', '<svg class="star on"');
+function personalizar(html, u) {
   return html
     .replace('<h1>Olá, Usuário</h1>', `<h1>Olá, ${esc(u.nome)}</h1>`)
     .replace('<span class="avatar">U</span>', `<span class="avatar">${esc(u.inicial)}</span>`)
@@ -58,7 +43,7 @@ function enviarArquivo(req, res, arquivo, extra = {}) {
   fs.readFile(arquivo, (err, dados) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Página não encontrada'); }
     const ext = path.extname(arquivo).toLowerCase();
-    if (ext === '.html') dados = personalizar(dados.toString('utf8'), getUsuario(req), getFavorito(req), path.basename(arquivo, '.html'));
+    if (ext === '.html') dados = personalizar(dados.toString('utf8'), getUsuario(req));
     res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream', ...extra });
     res.end(dados);
   });
@@ -72,41 +57,13 @@ const redirecionar = (res, para, cookie) => {
 http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
 
-  if (req.method === 'POST' && url === '/login') {
-    let corpo = '';
-    req.on('data', c => { corpo += c; if (corpo.length > 1e5) req.destroy(); });
-    req.on('end', () => {
-      const email = (new URLSearchParams(corpo).get('email') || '').trim();
-      redirecionar(res, '/', email.includes('@')
-        ? `usuario=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Lax`
-        : 'usuario=; Path=/; Max-Age=0');
-    });
-    return;
-  }
-
-  if (req.method === 'POST' && url === '/favoritar') {
-    let corpo = '';
-    req.on('data', c => { corpo += c; if (corpo.length > 1e5) req.destroy(); });
-    req.on('end', () => {
-      const setor = new URLSearchParams(corpo).get('setor');
-      if (!SETORES.includes(setor)) return redirecionar(res, '/');
-      const atual = getFavorito(req);
-      // clicar de novo no setor que já é favorito remove o favorito
-      const cookie = atual === setor
-        ? 'favorito=; Path=/; Max-Age=0'
-        : `favorito=${setor}; Path=/; Max-Age=31536000; SameSite=Lax`;
-      redirecionar(res, `/setor-${setor}`, cookie);
-    });
-    return;
-  }
-
-  // Login por GET (o formulário envia para home.html?email=...): guarda o e-mail e limpa a URL
+  // Login por GET (o formulário envia para home.html?matricula=...): guarda a matrícula e limpa a URL
   if (req.method === 'GET' && (url === '/home.html' || url === '/') && req.url.includes('?')) {
     const q = new URLSearchParams(req.url.split('?')[1]);
-    if (q.has('email')) {
-      const email = (q.get('email') || '').trim();
-      return redirecionar(res, '/', email.includes('@')
-        ? `usuario=${encodeURIComponent(email)}; Path=/; HttpOnly; SameSite=Lax`
+    if (q.has('matricula')) {
+      const mat = (q.get('matricula') || '').replace(/\s/g, '');
+      return redirecionar(res, '/', /^\d{1,20}$/.test(mat)
+        ? `usuario=${mat}; Path=/; HttpOnly; SameSite=Lax`
         : 'usuario=; Path=/; Max-Age=0');
     }
   }

@@ -28,7 +28,7 @@
   <section class="card setor-head">
     <div class="setor-top"><span class="tile"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.99.1A4 4 0 0 0 5 13a4 4 0 0 0 2 6.5 3 3 0 0 0 5-1.5V5zm0 0a3 3 0 1 1 6 .1A4 4 0 0 1 19 13a4 4 0 0 1-2 6.5 3 3 0 0 1-5-1.5"/></svg></span>
       <div><h1>Psicologia</h1><p class="muted">Confira o cronograma e os horários de atendimento.</p></div>
-      <form class="fav-form" action="/favoritar" method="post"><input type="hidden" name="setor" value="psicologia"><button class="star-btn" type="submit" aria-label="Favoritar Psicologia"><svg class="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg></button></form></div>
+      <button class="star-btn" type="button" data-setor="psicologia" aria-label="Favoritar Psicologia"><svg class="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z"/></svg></button></div>
     <hr>
     <p><strong>Local:</strong> <span class="muted">Bloco de Assistência Estudantil · Sala 07</span></p>
     <p><strong>Responsável:</strong> <span class="muted">Psi. Mariana Alves</span></p>
@@ -61,5 +61,19 @@
   <a class="btn-back" href="cronogramas.html">← VOLTAR</a>
 </main>
 <a class="fab" href="avisos.html" aria-label="Avisos"><svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></a>
+<script>
+// Favorito salvo no navegador (funciona sem servidor)
+(function () {
+  var K = 'ifal-favorito';
+  function ler() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+  function gravar(v) { try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) {} }
+  var btn = document.querySelector('.star-btn[data-setor]');
+  var id = btn.getAttribute('data-setor');
+  function pintar() { btn.querySelector('.star').classList.toggle('on', ler() === id); }
+  btn.addEventListener('click', function () { gravar(ler() === id ? null : id); pintar(); });
+  window.addEventListener('pageshow', pintar);
+  pintar();
+})();
+</script>
 </body>
 </html>
